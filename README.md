@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="128" height="128" alt="Halo's icon: a glowing ring on a dark background"></p>
+
 # Halo
 
 Halo is an open-source menu bar app that controls the glowing Apple logo on the lid of a MacBook Pro with the PROLED XDR display. It sets the brightness on its own, independent of the screen. It can also make the logo breathe, follow your battery, pulse to music, show what your coding agent is doing, and flash for calls, meetings and notifications.
@@ -182,6 +184,7 @@ swift build         # library, CLI and app sources
 - **`HaloKit/Sources/HaloApp`:** the SwiftUI menu bar app and its Shortcuts actions.
 - **`HaloKit/Sources/halo`:** the `halo` command.
 - **`Tools/logo-probe.swift`:** the command-line probe used to work out the private API.
+- **`Halo/AppIcon.icon`:** the app icon. Edit it in Icon Composer, which comes with Xcode.
 
 Debug builds can draw the menu and every Settings page to PNG files, which is handy for checking layout: `build/Halo.app/Contents/MacOS/Halo --snapshot <folder>`.
 

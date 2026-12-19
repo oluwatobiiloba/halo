@@ -378,8 +378,6 @@ final class AppModel {
 
     // MARK: Menu bar
 
-    var menuSymbol: String { settings.isOff ? "light.min" : "light.max" }
-
     /// "Breathe · 60%", "Incoming call", "Off".
     var menuStatus: String {
         guard isSupported, !settings.isOff, visibleLayer == .base || visibleLayer == nil, pauseReason == nil else { return statusText }

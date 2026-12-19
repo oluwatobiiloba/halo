@@ -33,6 +33,9 @@ targets:
     sources:
       - path: HaloKit/Sources/HaloApp
         group: Halo
+      # The app icon. An Icon Composer document: open it in Icon Composer (bundled with Xcode) to edit.
+      - path: Halo/AppIcon.icon
+        group: Halo
     dependencies:
       - package: HaloKit
         product: HaloKit
@@ -69,6 +72,7 @@ targets:
       base:
         PRODUCT_NAME: Halo
         PRODUCT_BUNDLE_IDENTIFIER: io.github.oluwatobiiloba.Halo
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         ENABLE_APP_SANDBOX: NO
     scheme:

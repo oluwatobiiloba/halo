@@ -17,7 +17,7 @@ struct HaloApp: App {
         MenuBarExtra {
             MenuView()
         } label: {
-            Image(systemName: model.menuSymbol)
+            Image(nsImage: model.settings.isOff ? MenuBarIcon.off : MenuBarIcon.on)
                 .accessibilityLabel("Halo")
         }
         .menuBarExtraStyle(.window)
