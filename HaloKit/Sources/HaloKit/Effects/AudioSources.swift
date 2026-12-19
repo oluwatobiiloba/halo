@@ -23,19 +23,53 @@ public final class MusicSource: LightSource {
     public init(tap: SystemAudioTap = SystemAudioTap()) { self.tap = tap }
 
     public var isCapturing: Bool { tap.isRunning }
+    /// How long after the last app stops playing before the tap is stopped.
+    public var stopDelay: TimeInterval = 8
 
+    private var gate: Timer?
+    private var lastPlaying: Date = .distantPast
+    private var reportedError = false
+
+    /// A running tap makes macOS hold an "audio is playing" sleep lock, so the tap only runs
+    /// while some other app is actually playing sound. Checked once a second.
     public func activate() {
+        reportedError = false
+        checkGate()
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.checkGate() } }
+        RunLoop.main.add(t, forMode: .common)
+        gate = t
+    }
+
+    public func deactivate() {
+        gate?.invalidate()
+        gate = nil
+        tap.stop()
+    }
+
+    private func checkGate() {
+        // If macOS can't say who is playing, keep listening as before.
+        let playing = AudioProcesses.otherProcessIsPlaying() ?? true
+        if playing { lastPlaying = Date() }
+        if playing, !tap.isRunning {
+            startTap()
+        } else if !playing, tap.isRunning, Date().timeIntervalSince(lastPlaying) > stopDelay {
+            tap.stop()
+        }
+    }
+
+    private func startTap() {
         do {
             try tap.start()
             let s = tap.levels.snapshot
             seenBeats = s.beatCount
             seenDrops = s.dropCount
         } catch {
-            onError?("Music can't listen to your Mac's audio: \(error). Check System Settings → Privacy & Security → Screen & System Audio Recording.")
+            if !reportedError {
+                reportedError = true
+                onError?("Music can't listen to your Mac's audio: \(error). Check System Settings → Privacy & Security → Screen & System Audio Recording.")
+            }
         }
     }
-
-    public func deactivate() { tap.stop() }
 
     public func target(in context: LightContext) -> LightTarget? {
         let now = context.now

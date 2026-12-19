@@ -36,19 +36,13 @@ public final class OnAirMonitor {
         }
     }
 
-    /// True when another process is recording from any input. Uses Core Audio's per-process
-    /// "running input" flag, so music playing through a headset doesn't count and Halo's own Mic
-    /// mode is excluded. Falls back to per-device flags if the process list isn't available.
+    /// True when another app is recording from any input. Per-process flags mean music playing
+    /// through a headset doesn't count and Halo's own Mic mode is excluded. Falls back to
+    /// per-device flags if macOS doesn't report processes.
     public static func anyMicrophoneRunning() -> Bool {
-        let processes = objectList(kAudioHardwarePropertyProcessObjectList)
-        if !processes.isEmpty {
-            let me = getpid()
-            return processes.contains { process in
-                uint32Property(process, kAudioProcessPropertyIsRunningInput) == 1 && int32Property(process, kAudioProcessPropertyPID) != me
-            }
-        }
-        return objectList(kAudioHardwarePropertyDevices).contains { device in
-            hasInputStreams(device) && !isHaloDevice(device) && uint32Property(device, kAudioDevicePropertyDeviceIsRunningSomewhere) == 1
+        if let recording = AudioProcesses.otherProcessIsRecording() { return recording }
+        return AudioProcesses.objectList(kAudioHardwarePropertyDevices).contains { device in
+            hasInputStreams(device) && !isHaloDevice(device) && AudioProcesses.uint32(kAudioDevicePropertyDeviceIsRunningSomewhere, of: device) == 1
         }
     }
 
@@ -71,15 +65,6 @@ public final class OnAirMonitor {
         }
     }
 
-    private static func objectList(_ selector: AudioObjectPropertySelector) -> [AudioObjectID] {
-        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size) == noErr, size > 0 else { return [] }
-        var objects = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &objects) == noErr else { return [] }
-        return objects
-    }
-
     private static func hasInputStreams(_ device: AudioObjectID) -> Bool {
         var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreams, mScope: kAudioObjectPropertyScopeInput, mElement: kAudioObjectPropertyElementMain)
         var size: UInt32 = 0
@@ -94,17 +79,4 @@ public final class OnAirMonitor {
         return (uid.takeRetainedValue() as String).hasPrefix("halo.")
     }
 
-    private static func int32Property(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) -> Int32? {
-        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        var value: Int32 = 0
-        var size = UInt32(MemoryLayout<Int32>.size)
-        return AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr ? value : nil
-    }
-
-    private static func uint32Property(_ device: AudioObjectID, _ selector: AudioObjectPropertySelector) -> UInt32? {
-        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        var value: UInt32 = 0
-        var size = UInt32(MemoryLayout<UInt32>.size)
-        return AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value) == noErr ? value : nil
-    }
 }
