@@ -1,0 +1,101 @@
+# XcodeGen spec. Generate the project with:  xcodegen generate
+# The generated Halo.xcodeproj is not committed; this file is the source of truth.
+name: Halo
+options:
+  bundleIdPrefix: io.github.halo-logo
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+packages:
+  HaloKit:
+    path: HaloKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Signs to run on this Mac. For permissions (mic, Accessibility, Calendar) that survive
+    # rebuilds, add your Apple ID in Xcode → Settings → Accounts and set DEVELOPMENT_TEAM.
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+
+targets:
+  Halo:
+    type: application
+    platform: macOS
+    sources:
+      - path: HaloKit/Sources/HaloApp
+        group: Halo
+    dependencies:
+      - package: HaloKit
+        product: HaloKit
+      - package: HaloKit
+        product: HaloShared
+      # The `halo` command, used by agent hooks, shell alerts and scripts.
+      - target: halo-cli
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+    entitlements:
+      path: Halo/Halo.entitlements
+      properties:
+        com.apple.security.device.audio-input: true
+        com.apple.security.personal-information.calendars: true
+    info:
+      path: Halo/Info.plist
+      properties:
+        CFBundleDisplayName: Halo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        LSUIElement: true
+        NSHumanReadableCopyright: "MIT License"
+        NSMicrophoneUsageDescription: "Mic mode makes the logo react to sound in the room. Halo measures loudness only; nothing is recorded."
+        NSAudioCaptureUsageDescription: "Music mode makes the logo follow the beat of what your Mac plays. Halo measures beats and loudness only; nothing is recorded."
+        NSCalendarsFullAccessUsageDescription: "Meeting reminders blink the logo before your meetings start. Halo reads start times and your response only."
+        CFBundleURLTypes:
+          - CFBundleURLName: Halo
+            CFBundleURLSchemes: [halo]
+    settings:
+      base:
+        PRODUCT_NAME: Halo
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.halo-logo.Halo
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_APP_SANDBOX: NO
+    scheme:
+      testTargets: []
+
+  halo-cli:
+    type: tool
+    platform: macOS
+    sources:
+      - path: HaloKit/Sources/halo
+        group: halo
+    dependencies:
+      - package: HaloKit
+        product: HaloShared
+    settings:
+      base:
+        PRODUCT_NAME: halo
+        PRODUCT_MODULE_NAME: halo_cli
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.halo-logo.halo-cli
+        SKIP_INSTALL: YES
+
+schemes:
+  HaloKit Tests:
+    build:
+      targets:
+        Halo: [test]
+    test:
+      targets:
+        - package: HaloKit/HaloSharedTests
+        - package: HaloKit/HaloKitTests
