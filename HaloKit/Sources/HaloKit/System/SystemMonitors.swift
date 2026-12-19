@@ -132,6 +132,9 @@ public final class ScreenStateMonitor {
     public private(set) var displayAsleep = false
     public private(set) var locked = false
     public var onChange: (() -> Void)?
+    /// The screen is usable again (display woke, Mac woke, screen unlocked, or this user's session
+    /// came back). Brightness changes made meanwhile may not have reached the logo, because macOS
+    /// applies them through the built-in display; re-apply the light.
     public var onWake: (() -> Void)?
     private var tokens: [(NotificationCenter, NSObjectProtocol)] = []
 
@@ -144,7 +147,8 @@ public final class ScreenStateMonitor {
         observe(ws, NSWorkspace.screensDidWakeNotification) { $0.displayAsleep = false; $0.onWake?() }
         observe(ws, NSWorkspace.didWakeNotification) { $0.onWake?() }
         observe(dnc, Notification.Name("com.apple.screenIsLocked")) { $0.locked = true }
-        observe(dnc, Notification.Name("com.apple.screenIsUnlocked")) { $0.locked = false }
+        observe(dnc, Notification.Name("com.apple.screenIsUnlocked")) { $0.locked = false; $0.onWake?() }
+        observe(ws, NSWorkspace.sessionDidBecomeActiveNotification) { $0.onWake?() }
     }
 
     public func stop() {
