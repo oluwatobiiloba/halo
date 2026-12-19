@@ -17,9 +17,14 @@ struct HaloApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Settings {
-            SettingsView()
+        Window("Halo Settings", id: SettingsWindow.id) {
+            SettingsWindow()
         }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 920, height: 760)
+        .defaultPosition(.center)
+        .defaultLaunchBehavior(.suppressed)
     }
 }
 
@@ -27,6 +32,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var signalSources: [DispatchSourceSignal] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        if let folder = MainActor.assumeIsolated({ Snapshots.requestedFolder }) {
+            MainActor.assumeIsolated { Snapshots.run(into: folder) }
+            exit(0)
+        }
+        #endif
         MainActor.assumeIsolated {
             AppModel.shared.start()
         }

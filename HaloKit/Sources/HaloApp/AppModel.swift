@@ -33,7 +33,11 @@ final class AppModel {
     /// Why effects are holding a steady glow, if they are.
     var pauseReason: String?
 
+    /// The Settings page on show; the menu can open Settings at a page.
+    var settingsPage: SettingsPage = .modes
+
     // Hardware and engine
+    @ObservationIgnored let live = LivePreview()
     @ObservationIgnored let logo = CoreBrightnessLogo()
     @ObservationIgnored let curves = CurveStore()
     @ObservationIgnored let driver: LogoDriver
@@ -114,8 +118,9 @@ final class AppModel {
         do { try server.start() } catch { errorMessage = "Agents and the halo command can't connect: \(error)" }
         self.server = server
 
-        engine.onFrame = { [weak self] _, layer in
+        engine.onFrame = { [weak self] target, layer in
             guard let self else { return }
+            if let target { self.live.update(target) }
             if self.visibleLayer != layer { self.visibleLayer = layer }
             let state = self.agents.aggregate(now: CACurrentMediaTime())
             if self.agentState != state { self.agentState = state }
@@ -374,6 +379,19 @@ final class AppModel {
     // MARK: Menu bar
 
     var menuSymbol: String { settings.isOff ? "light.min" : "light.max" }
+
+    /// "Breathe · 60%", "Incoming call", "Off".
+    var menuStatus: String {
+        guard isSupported, !settings.isOff, visibleLayer == .base || visibleLayer == nil, pauseReason == nil else { return statusText }
+        return "\(settings.mode.title) · \(Int((settings.level * 100).rounded()))%"
+    }
+
+    /// How many alert types are switched on.
+    var alertsOnCount: Int {
+        let s = settings
+        return [s.callsEnabled, s.notificationsEnabled, s.meetingsEnabled, s.onAirEnabled,
+                s.chargingLight, s.lowBatteryAlert, s.commandAlerts].filter { $0 }.count
+    }
 
     var statusText: String {
         if !isSupported { return "This Mac has no controllable logo" }

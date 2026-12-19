@@ -9,16 +9,20 @@ struct PatternSettings: View {
     @State private var morseText = ""
 
     var body: some View {
-        HSplitView {
-            List(selection: $selection) {
-                Section("Built in") {
-                    ForEach(Pattern.builtIns) { Text($0.name).tag($0.name) }
+        HStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    listSection("Built in", Pattern.builtIns)
+                    listSection("Yours", model.settings.customPatterns)
+                    if model.settings.customPatterns.isEmpty {
+                        Text("None yet. Press + or duplicate a built-in pattern.")
+                            .font(.system(size: 11.5)).foregroundStyle(Palette.tertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 10)
+                    }
                 }
-                Section("Yours") {
-                    ForEach(model.settings.customPatterns) { Text($0.name).tag($0.name) }
-                }
+                .padding(8)
             }
-            .frame(minWidth: 170, maxWidth: 200)
             .safeAreaInset(edge: .bottom) {
                 HStack {
                     Button { add(Pattern(name: uniqueName("My pattern"), steps: [.init(on: true, hold: 0.3), .init(on: false, hold: 0.3)], repeats: 2)) } label: { Image(systemName: "plus") }
@@ -32,34 +36,61 @@ struct PatternSettings: View {
                     Spacer()
                 }
                 .buttonStyle(.borderless)
-                .padding(6)
+                .padding(8)
             }
+            .frame(width: 210)
+            .background(Palette.sidebar.opacity(0.6))
+            Rectangle().fill(Palette.line).frame(width: 1)
 
             VStack(alignment: .leading, spacing: 12) {
                 if let index = customIndex {
                     PatternDetail(pattern: customBinding(index), onRename: { selection = $0 })
                 } else if let pattern = selectedPattern {
                     PatternPreview(pattern: pattern)
-                    Text("Built-in patterns can't be changed. Duplicate one to edit it.").font(.caption).foregroundStyle(.secondary)
+                    Text("Built-in patterns can't be changed. Duplicate one to edit it.").font(.system(size: 12)).foregroundStyle(Palette.secondary)
                     Spacer()
                 } else {
-                    Text("Select a pattern").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Text("Select a pattern").foregroundStyle(Palette.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                Divider()
+                Divider().overlay(Palette.line)
                 HStack {
-                    TextField("Text to blink in Morse code", text: $morseText)
-                    Button("Play") { model.play(Morse.pattern(for: morseText)) }.disabled(morseText.isEmpty)
+                    TextField("Text for Morse code", text: $morseText).textFieldStyle(.roundedBorder)
+                    Button("Play") { model.play(Morse.pattern(for: morseText)) }.buttonStyle(SecondaryButtonStyle()).fixedSize().disabled(morseText.isEmpty)
                     Button("Save as pattern") {
                         var p = Morse.pattern(for: morseText)
                         p.name = uniqueName("Morse: \(morseText)")
                         add(p)
                     }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .fixedSize()
                     .disabled(morseText.isEmpty)
                 }
-                if !morseText.isEmpty { Text(Morse.code(for: morseText)).font(.caption.monospaced()).foregroundStyle(.secondary) }
+                if !morseText.isEmpty { Text(Morse.code(for: morseText)).font(.system(size: 12, design: .monospaced)).foregroundStyle(Palette.secondary) }
             }
             .padding()
             .frame(minWidth: 320)
+        }
+        .onAppear { if selection == nil { selection = Pattern.builtIns.first?.name } }
+    }
+
+    @ViewBuilder
+    private func listSection(_ title: String, _ patterns: [Pattern]) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.tertiary)
+            .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 2)
+        ForEach(patterns) { pattern in
+            let selected = selection == pattern.name
+            Button { selection = pattern.name } label: {
+                Text(pattern.name)
+                    .lineLimit(1)
+                    .foregroundStyle(selected ? Palette.text : Color(hex: 0xC9CED6))
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                    .background(selected ? Palette.accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
 
@@ -204,7 +235,7 @@ struct PatternPreview: View {
                     let w = size.width * step.hold / total
                     let h = step.on ? size.height * (step.level ?? 1) : size.height * 0.08
                     let rect = CGRect(x: x, y: size.height - h, width: max(1, w - 1), height: h)
-                    context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(step.on ? .accentColor : .secondary.opacity(0.4)))
+                    context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(step.on ? Palette.glow : Palette.tertiary.opacity(0.35)))
                     x += w
                 }
             }
@@ -216,6 +247,6 @@ struct PatternPreview: View {
             .help("Play on the logo")
         }
         Text(String(format: "%.1f s per cycle", pattern.cycleDuration) + (pattern.repeats == 0 ? ", loops" : " × \(pattern.repeats)"))
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.system(size: 12)).foregroundStyle(Palette.secondary)
     }
 }
