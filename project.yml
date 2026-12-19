@@ -2,7 +2,7 @@
 # The generated Halo.xcodeproj is not committed; this file is the source of truth.
 name: Halo
 options:
-  bundleIdPrefix: io.github.halo-logo
+  bundleIdPrefix: io.github.oluwatobiiloba
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true
@@ -68,7 +68,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Halo
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.halo-logo.Halo
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.oluwatobiiloba.Halo
         GENERATE_INFOPLIST_FILE: NO
         ENABLE_APP_SANDBOX: NO
     scheme:
@@ -87,7 +87,7 @@ targets:
       base:
         PRODUCT_NAME: halo
         PRODUCT_MODULE_NAME: halo_cli
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.halo-logo.halo-cli
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.oluwatobiiloba.halo-cli
         SKIP_INSTALL: YES
 
 schemes:

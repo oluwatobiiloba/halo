@@ -4,6 +4,14 @@ Halo is an open-source menu bar app that controls the glowing Apple logo on the 
 
 > Halo uses private macOS interfaces (CoreBrightness). It needs no root access and changes nothing permanent: quitting restores Apple's behaviour. A macOS update could still break it. Halo is not made by or affiliated with Apple.
 
+## Install
+
+1. Download `Halo-<version>.zip` from [Releases](https://github.com/oluwatobiiloba/halo/releases).
+2. Unzip it and move `Halo.app` to your Applications folder.
+3. Open it. Halo lives in the menu bar; click its icon to start.
+
+Releases are signed with a Developer ID and notarized by Apple, so they open without warnings. You can also [build Halo yourself](#build-and-run).
+
 ## Features
 
 **Modes** (pick one in the menu):
@@ -174,6 +182,17 @@ swift build         # library, CLI and app sources
 - **`HaloKit/Sources/HaloApp`:** the SwiftUI menu bar app and its Shortcuts actions.
 - **`HaloKit/Sources/halo`:** the `halo` command.
 - **`Tools/logo-probe.swift`:** the command-line probe used to work out the private API.
+
+Debug builds can draw the menu and every Settings page to PNG files, which is handy for checking layout: `build/Halo.app/Contents/MacOS/Halo --snapshot <folder>`.
+
+### Releasing
+
+`Tools/release.sh` builds Halo, signs it with a Developer ID, sends it to Apple for notarization, staples the ticket and writes `build/release/Halo-<version>.zip`. The one-time setup (certificate and notarization credentials) is described at the top of the script.
+
+```sh
+Tools/release.sh
+gh release create v1.0 build/release/Halo-1.0.zip --title "Halo 1.0"
+```
 
 ## License
 

@@ -6,7 +6,12 @@ import HaloShared
 @main
 struct HaloApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    private let model = AppModel.shared
+    private var model: AppModel { .shared }
+
+    init() {
+        // Before anything reads the settings.
+        LegacyDefaults.migrate()
+    }
 
     var body: some Scene {
         MenuBarExtra {
